@@ -49,7 +49,35 @@
             @error('image') <span class="error">{{ $message }}</span> @enderror
 
             <x-jet-input-error for="image" class="mt-2"/>
+            <x-jet-input-error for="recaptcha_token" class="mt-2"/>
         </div>
+
+        {{-- reCAPTCHA v3: loads Google's script only when a site key is configured; no challenge is shown. --}}
+        <script>
+            window.threlsRecaptchaToken = function (siteKey, action) {
+                return new Promise(function (resolve, reject) {
+                    if (! siteKey) {
+                        return resolve(null);
+                    }
+
+                    var run = function () {
+                        window.grecaptcha.ready(function () {
+                            window.grecaptcha.execute(siteKey, {action: action}).then(resolve, reject);
+                        });
+                    };
+
+                    if (window.grecaptcha) {
+                        return run();
+                    }
+
+                    var script = document.createElement('script');
+                    script.src = 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(siteKey);
+                    script.onload = run;
+                    script.onerror = function () { reject(new Error('reCAPTCHA failed to load')); };
+                    document.head.appendChild(script);
+                });
+            };
+        </script>
 
 
     </x-slot>
@@ -58,7 +86,15 @@
             {{ __('Saved.') }}
         </x-jet-action-message>
 
-        <x-jet-button wire:loading.attr="disabled" wire:target="image">
+        {{-- Gets a captcha token first, then calls the component; a failed token is sent as null so the
+             server shows the captcha error. --}}
+        <x-jet-button wire:loading.attr="disabled" wire:target="image,generateResponsiveImages"
+                      x-data="{ siteKey: @js(config('services.recaptcha.enabled') ? config('services.recaptcha.site_key') : null) }"
+                      x-on:click.prevent="
+                          window.threlsRecaptchaToken(siteKey, 'responsive_images')
+                              .catch(() => null)
+                              .then(token => $wire.generateResponsiveImages(token))
+                      ">
             {{ __('Save') }}
         </x-jet-button>
     </x-slot>
