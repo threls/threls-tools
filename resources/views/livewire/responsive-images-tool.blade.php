@@ -61,6 +61,12 @@
                     }
 
                     var run = function () {
+                        // Some privacy extensions let the script load but stub out grecaptcha; reject so
+                        // the click still reaches the server (which shows the captcha error).
+                        if (! window.grecaptcha || typeof window.grecaptcha.ready !== 'function') {
+                            return reject(new Error('reCAPTCHA loaded but grecaptcha is not available'));
+                        }
+
                         window.grecaptcha.ready(function () {
                             window.grecaptcha.execute(siteKey, {action: action}).then(resolve, reject);
                         });
@@ -87,13 +93,18 @@
         </x-jet-action-message>
 
         {{-- Gets a captcha token first, then calls the component; a failed token is sent as null so the
-             server shows the captcha error. --}}
+             server shows the captcha error. `busy` also covers the wait for the token, so a double
+             click can't generate the images twice. --}}
         <x-jet-button wire:loading.attr="disabled" wire:target="image,generateResponsiveImages"
-                      x-data="{ siteKey: @js(config('services.recaptcha.enabled') ? config('services.recaptcha.site_key') : null) }"
+                      x-data="{ siteKey: @js(config('services.recaptcha.enabled') ? config('services.recaptcha.site_key') : null), busy: false }"
+                      x-bind:disabled="busy"
                       x-on:click.prevent="
+                          if (busy) return;
+                          busy = true;
                           window.threlsRecaptchaToken(siteKey, 'responsive_images')
                               .catch(() => null)
                               .then(token => $wire.generateResponsiveImages(token))
+                              .finally(() => busy = false)
                       ">
             {{ __('Save') }}
         </x-jet-button>

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Livewire\FileUploadConfiguration;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -113,6 +114,16 @@ class ResponsiveImagesToolTest extends TestCase
             'html' => ['page.html', '<html><script>alert(1)</script></html>'],
             'svg' => ['logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>'],
         ];
+    }
+
+    /** @test */
+    public function temporary_uploads_stay_on_the_local_disk_whatever_the_default_disk_is(): void
+    {
+        // Prod sets FILESYSTEM_DRIVER=spaces, a disk this app doesn't define.
+        config(['filesystems.default' => 'spaces']);
+
+        $this->assertSame('local', config('livewire.temporary_file_upload.disk'));
+        $this->assertFalse(FileUploadConfiguration::isUsingS3());
     }
 
     /** @test */

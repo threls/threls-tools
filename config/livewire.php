@@ -5,7 +5,10 @@ use App\Http\Livewire\ResponsiveImagesTool;
 // Livewire merges its own defaults for every other key; this block must stay complete.
 return [
     'temporary_file_upload' => [
-        'disk' => null,
+        // Pinned to local. With null, temporary uploads follow FILESYSTEM_DRIVER: prod sets it to
+        // "spaces", a disk this app doesn't define, so uploads failed; and on a real bucket disk
+        // Livewire hands out presigned URLs that skip the throttle and rules below.
+        'disk' => 'local',
         // The responsive images page is public, so temporary uploads get the same image rules as the
         // component, plus a tighter throttle than Livewire's default of 60 a minute.
         'rules' => ResponsiveImagesTool::IMAGE_RULES,
