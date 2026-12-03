@@ -3,6 +3,7 @@
 namespace App\Http\Livewire;
 
 use App\Models\ResponsiveImage;
+use App\Rules\Recaptcha;
 use Auth;
 use Illuminate\Support\Facades\File;
 use Livewire\Component;
@@ -16,15 +17,23 @@ class ResponsiveImagesTool extends Component
 
     public $image;
 
+    public $recaptcha_token;
+
+    // The page is public, so only the raster images the tool resizes are accepted. `image` and
+    // `mimes` check the file's contents and refuse .php/.phtml/.phar names.
+    public const IMAGE_RULES = ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:12288'];
+
     public function updatedImage()
     {
-        $this->validate([
-                            'image' => 'image',
-                        ]);
+        $this->validate(['image' => self::IMAGE_RULES]);
     }
 
-    public function generateResponsiveImages()
+    public function generateResponsiveImages($recaptchaToken = null)
     {
+        $this->recaptcha_token = $recaptchaToken;
+
+        // Validate again before saving: a failed check in updatedImage() leaves the file in $image.
+        $this->validate(['image' => self::IMAGE_RULES] + Recaptcha::rules('responsive_images'));
 
         $responsive = new ResponsiveImage();
         $responsive->save();
