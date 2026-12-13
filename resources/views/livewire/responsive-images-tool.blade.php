@@ -94,9 +94,10 @@
 
         {{-- Gets a captcha token first, then calls the component; a failed token is sent as null so the
              server shows the captcha error. `busy` also covers the wait for the token, so a double
-             click can't generate the images twice. --}}
+             click can't generate the images twice. Js::from rather than @js: Blade directives aren't
+             compiled inside component attributes, so @js would reach the browser as literal text. --}}
         <x-jet-button wire:loading.attr="disabled" wire:target="image,generateResponsiveImages"
-                      x-data="{ siteKey: @js(config('services.recaptcha.enabled') ? config('services.recaptcha.site_key') : null), busy: false }"
+                      x-data="{ siteKey: {{ \Illuminate\Support\Js::from(config('services.recaptcha.enabled') ? config('services.recaptcha.site_key') : null) }}, busy: false }"
                       x-bind:disabled="busy"
                       x-on:click.prevent="
                           if (busy) return;
